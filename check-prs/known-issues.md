@@ -14,3 +14,4 @@ When a run fails and I fix it: propose a new entry, wait for my OK, then append 
 9. **Search limit.** `gh search code` allows 10 searches per minute. `blast.sh` waits 7 seconds and caches by symbol.
 10. **Large diffs.** `gh pr diff` fails over about 20000 lines. The PR is then hard ("diff unavailable").
 11. **Noisy hard signals (tuning).** The words `href` and `target` match many ordinary link edits. Tune `attr_words` in `config.md` after week 1 if too many PRs are hard.
+12. **Jira key missing for hard PRs, or false keys.** Cause: the script looked up Jira only for medium PRs, and it searched the title and any URL. Fix: it now reads the description only, for every PR type. It ignores keys inside non-Jira URLs (for example `pull/1548`) and prefixes like `UTF`. Before you say "no Jira ticket", read the description yourself.

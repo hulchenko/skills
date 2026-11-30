@@ -418,13 +418,16 @@ def main():
             except GhError:
                 diff = None
             c = classify(pr, repo, cfg, diff, author in trusted_logins, repo in libs)
-            jira = None
-            if c["code_type"] == "medium":
-                keys = re.findall(r"\b[A-Z][A-Z0-9]+-\d+\b", f"{title}\n{pr.get('body') or ''}")
-                jira = []
-                for k in dict.fromkeys(keys):
-                    m = re.search(rf"https://([a-z0-9.-]+\.atlassian\.net)/browse/{k}", pr.get("body") or "")
-                    jira.append(jira_lookup(k, m.group(1)) if m else jira_fetch(k, cfg))
+            body_text = pr.get("body") or ""
+            no_other_urls = re.sub(r"https?://(?![a-z0-9.-]+\.atlassian\.net/browse/)\S+", " ", body_text)
+            keys = re.findall(r"(?<![\w/#-])[A-Z][A-Z0-9]+-\d+\b", no_other_urls)
+            jira = []
+            not_jira = {"UTF", "ISO", "RFC", "SHA", "MD", "HTTP", "ES", "CVE", "WCAG", "FE", "TLS", "SSL"}
+            for k in dict.fromkeys(keys):
+                if k.split("-")[0] in not_jira:
+                    continue
+                m = re.search(rf"https://([a-z0-9.-]+\.atlassian\.net)/browse/{k}", body_text)
+                jira.append(jira_lookup(k, m.group(1)) if m else jira_fetch(k, cfg))
             try:
                 cmp = json.loads(gh(["api", f"repos/{repo}/compare/{base}...{head}"]))
                 behind = cmp.get("behind_by", 0)
