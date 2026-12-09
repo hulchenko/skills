@@ -30,7 +30,7 @@ Order: hard signals first, then size. Counted lines and files exclude tests, sto
 
 1. CI green (`ci` is `green`).
 2. Meaningful description (what and why, not only the template). `description_chars` under 40 is a fail.
-   A missing Jira key does not fail this check. The PR can still pass and be approved. The approval body is then exactly: `Looks good, thanks! Please add the Jira ticket to the description.` (posted as the review body, instead of the default approval body).
+   A missing Jira key does not fail this check. The PR can still pass and be approved. The approval body is then exactly: `Looks good, thanks! Please add the Jira ticket to the description.` (posted as the review body; with a Jira key the approval body is empty).
 3. Code matches intent: Sonnet reads the full diff and the description. With a Jira key, it also reads the Jira `summary`. It must quote lines.
 4. Tests are optional. A missing test on a big PR is a warning on the row.
 5. Blast radius known and small.

@@ -6,7 +6,7 @@ description: Daily PR triage and review. Finds open PRs that need my review (dir
 # check-prs
 
 Triage PRs in the hardcoded repos of config.md. Scripts decide skips and types. Models only write text and review code.
-Arguments: none = full flow; `--team <name>`; `--repo <org/repo>`; `--dry-run`; `--verbose`.
+Arguments: none = full flow; `<PR url>` = review that one PR; `--team <name>`; `--repo <org/repo>`; `--dry-run`; `--verbose`.
 
 ## Rules that never change
 
@@ -21,14 +21,15 @@ Arguments: none = full flow; `--team <name>`; `--repo <org/repo>`; `--dry-run`; 
 
 ## Steps
 
+0. If the argument is a PR URL (`https://github.com/<org>/<repo>/pull/<n>`): skip steps 1 to 4. Read the PR with `gh pr view`. Stop and tell me if it is closed, a draft, or my own PR. Save the head SHA for `post.py`. Take `kind` from `config.md` (`repos_apps` or `repos_libs`). If the repo is in neither list, ask me. Read `branch_behind`, `i_am_code_owner`, and `jira` with `gh`, or write "not checked". Then go to step 5.
 1. Run `scripts/triage.sh [--team X] [--repo R] [--verbose]`. If `fatal` is set, stop. Other `failures` are listed at the end.
 2. For each PR that is not hard by code: ask Sonnet for a one-line ASD-STE100 summary and the reason for the type.
    For each PR that is not easy: ask Sonnet "does this change touch auth or security?". Code checks that the quoted diff lines exist. A yes makes it hard.
 3. Apply [rules.md](rules.md) (lowering hard to medium, medium checks, blast radius).
 4. Show the tabs in [flow.md](flow.md): Easy, then Medium, then Hard. One tab at a time. Close a tab for the day when I finish it.
-5. Review the PRs I pick ([flow.md](flow.md), "Review"). Read the PR description first. Show findings one PR at a time, each with the exact draft comment (ASD-STE100). I choose Comment, Edit, Approve, or Skip.
+5. Review the PRs I pick ([flow.md](flow.md), "Review"). Read the PR description first. Run `/code-review` and `frontends:frontend-reviewer`, merge their findings, verify them, and filter them into three tiers (Critical, Violation, Smell) as in [flow.md](flow.md). Run the `unslop` skill on the drafts. Show one PR at a time, each finding with its exact inline draft comment (ASD-STE100, after unslop). I choose Comment, Edit, Approve (only with zero findings), or Skip.
 6. Post only what I choose, with `scripts/post.py`.
-7. Print the prioritized list and write `reports/YYYY-MM-DD.md`.
+7. Run the `unslop` skill on the report text. Print the prioritized list and write `reports/YYYY-MM-DD.md`.
 
 ## Output list
 
