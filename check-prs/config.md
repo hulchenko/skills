@@ -68,6 +68,7 @@ Any change to this file changes `rules_version`. Old cached verdicts then stop m
 ## Notes
 
 - `approvals_enabled: false` is the week-1 setting. The skill never batch-approves. It posts only what I choose, one PR at a time.
-- Shared packages are all repos in `repos_libs`. Apps get `frontends:frontend-reviewer`. Libraries get the generic Sonnet reviewer.
+- Shared packages are all repos in `repos_libs`. Every PR gets `/code-review` and `frontends:frontend-reviewer`.
+- Frontend rules file for `frontends:frontend-reviewer`: `<path to frontend-validation-rules.md>`.
 - Excluded repos: list repos you do not review here.
 - Size reference: measure your own past weeks of PRs, then set `thresholds`.

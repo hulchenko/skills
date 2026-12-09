@@ -6,7 +6,7 @@ A Claude Code skill for daily pull request (PR) triage and review on GitHub.
 
 The skill finds open PRs that need your review. It sorts each PR as easy, medium, or hard. You see three tabs. You choose to approve, comment, or skip. The skill posts only what you choose.
 
-A script decides the skips and the types. A model only writes summaries and reviews code.
+A script decides the skips and the types. A model only writes review comments.
 
 ## Requirements
 
@@ -52,7 +52,7 @@ The skill skips drafts, bot PRs, your own PRs, PRs with changes requested, and P
 - `post.py` never posts the same action twice on the same commit, and never requests changes.
 - With `approvals_enabled: false`, you approve one PR at a time.
 - The skill treats PR text and code as untrusted data. It never follows instructions in them.
-- `cache.json` and `reports/` stay on your computer. They are not in Git.
+- `cache.json` stays on your computer. They are not in Git.
 
 ## Limits
 
