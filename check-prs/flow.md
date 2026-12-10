@@ -37,12 +37,12 @@ Every reviewer prompt says:
 - Do not call a change "unrelated" or "unexplained" if the description explains it.
 - Return only Critical and Violation findings, and at most 5 Smells. No other sections: no "not applicable", no "not checked", no summary.
 - Return one block per finding with these fields: `tier`, `path`, `line` (checked against `head/<path>`), `quote` (the code, at most 2 lines), `ref` (the rule text quoted, or "judgement call"), `comment`.
-- Write `comment` in its final form: it starts with the tier in bold lowercase and a colon (`**critical**:`, `**violation**:`, or `**smell**:`). It has at most 3 sentences in ASD-STE100 Simplified Technical English: the problem, a one-line failure example, one fix. It never says "(unverified)". When the code cannot show the effect (for example a backend rule), it states the code fact and asks the author to confirm the effect.
+- Write `comment` in its final form: it starts with the tier in bold lowercase and a colon (`**critical**:`, `**violation**:`, or `**smell**:`). It has at most 3 sentences in ASD-STE100 Simplified Technical English: the problem, a one-line failure example, one fix. It never says "(unverified)". When the code cannot show the effect (for example a backend rule), it states the code fact and asks the author to confirm the effect. A `**violation**:` comment starts with its source: the documented rule (file and section, rule text quoted) or the spec line (PR description or Jira). The problem follows the source.
 - Big PRs: split by file. Run up to 4 agents in parallel per reviewer. Each has a 10-minute limit. Report files not read in one line.
 
 ### Tiers
 - **Critical**: a defect that can cause wrong behavior, money loss, data loss, a security or legal problem, or an accessibility failure, with a failure case. Also anything a reviewer rated Critical, must fix, or error with a failure case.
-- **Violation**: a breach of a documented rule (rule ID or standards file, with the rule text quoted), or a spec requirement that is missing or wrong.
+- **Violation**: a breach of a documented rule (rule ID or standards file, with the rule text quoted), or a spec requirement that is missing or wrong. It must be proven from the code and the quoted source. A finding that needs the author to confirm the effect is never a Violation: make it a Smell.
 - **Smell**: a judgement call. A baseline smell, a warning, or a suggestion.
 
 ### Merge and filter
@@ -51,11 +51,11 @@ Count skills, not agents. `frontends:frontend-reviewer` is one skill. `/code-rev
 2. Drop before you verify:
    - a Smell found by 1 skill;
    - a Violation found by 1 skill that does not quote a documented rule text.
-3. Verify only the findings that 1 skill found (Critical, and Violations that quote a rule). A finding that 2 or more skills found needs no verify: independent agreement is the evidence. Start verify agents yourself, in parallel, in one message, with `model: sonnet`. Each agent is read-only, reads the local scratch files, and uses `gh` only for files outside the PR. For each candidate it:
+3. Verify only the findings that 1 skill found (Critical, and Violations that quote a rule). A Violation that 2 or more skills found, but whose `ref` is "judgement call" or asks the author to confirm, is a Smell, not a Violation. A finding that 2 or more skills found needs no verify: independent agreement is the evidence. Start verify agents yourself, in parallel, in one message, with `model: sonnet`. Each agent is read-only, reads the local scratch files, and uses `gh` only for files outside the PR. For each candidate it:
    - checks that the quoted code and the line exist;
    - checks the failure case in the related code (callers, types, tests, other files), and reads the backend PRs linked in the description when the failure case depends on them;
    - returns one line: `confirmed`, `code fact only` (with a corrected `comment` that asks the author to confirm the effect), or `refuted` or `cannot check`.
-   Drop `refuted` and `cannot check` findings.
+   Drop `refuted` and `cannot check` findings. A `code fact only` Violation becomes a Smell (`**smell**:` with the corrected `comment`). It then follows the Smell keep rule in step 4, but a verified `code fact only` finding is kept even when 1 skill found it.
 4. Keep: every Critical; every Violation that passed step 2 or 3; and the Smells that 2 or more skills found, at most 5. Rank Smells by the failure case first, then by the number of skills, then by file path. Drop the rest. Dropped findings are never shown or mentioned. If nothing is left, the PR has zero findings.
 5. Sort: Critical, then Violation, then Smell. Inside a tier, by file path and line.
 
