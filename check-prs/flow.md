@@ -79,8 +79,12 @@ Use only `scripts/post.py <repo> <number> <head_sha> <approve|comment> --body-fi
 - `<head_sha>` is the SHA saved at triage. The script reads the head again and stops if it changed. Then review again.
 - It never posts twice on the same PR, SHA, and action. A new SHA can be reviewed again.
 - It records every post in `cache.json` (PR, SHA, action, time).
-- Approve body, for easy, medium-A, and PRs I approve after a review: empty when the PR has a Jira key. When the PR has no Jira key (`jira` is empty), the body is exactly `Looks good, thanks! Please add the Jira ticket to the description.`
-- This is the only review body text. A Comment body is empty. For an empty body, pass an empty file to `--body-file`.
+- Approve body, for easy, medium-A, and PRs I approve after a review. Build it from these parts, in this order, joined by a space:
+  1. Only when the PR has a visible UI change (`visual_change_hint` is true and you confirmed it in the diff) and `has_demo_media` is false: `Please add a before/after screenshot or video of the change to the description.`
+  2. Only when the PR has no Jira key: `Please add the Jira ticket to the description.`
+  Rules: no part applies, the body is empty. Any part applies, the body starts with `Looks good, thanks! ` and then the parts. Examples: Jira missing only: `Looks good, thanks! Please add the Jira ticket to the description.` Both missing: `Looks good, thanks! Please add a before/after screenshot or video of the change to the description. Please add the Jira ticket to the description.`
+  A Jira key counts as present when it is in the description as plain text or only as a link target (see `rules.md`, Medium checks). Check `jira` and the raw description first.
+- This is the only review body text. A Comment body uses the same two parts as the Approve body, in the same order, joined by a space, but without `Looks good, thanks! `: part 1 (demo media) and part 2 (Jira ticket). No part applies: the body is empty. Example with both: `Please add a before/after screenshot or video of the change to the description. Please add the Jira ticket to the description.` It is a normal PR-level comment, not an inline one. Findings stay as their own inline comments. For an empty body, pass an empty file to `--body-file`.
 - Week 1 (`approvals_enabled: false`): one PR at a time, only what I choose. No `--batch`.
 - `approvals_enabled: true`: one batch confirmation for Easy and Medium-A approvals (`--batch`).
 - A comments file is a JSON list of `{"path", "line", "body"}`.

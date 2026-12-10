@@ -30,9 +30,11 @@ Order: hard signals first, then size. Counted lines and files exclude tests, sto
 
 1. CI green (`ci` is `green`).
 2. Meaningful description (what and why, not only the template). `description_chars` under 40 is a fail.
+   The Jira key can be a bare key (`COM-123`) or only inside a link, for example a word like `JIRA` linked to `.../browse/COM-123`. `triage.py` reads both into `jira`. Before you say "no Jira ticket", check `jira` and also search the raw description for `atlassian.net/browse/`. Never ask for a ticket that is linked.
    A missing Jira key does not fail this check. The PR can still pass and be approved. The approval body is then exactly: `Looks good, thanks! Please add the Jira ticket to the description.` (posted as the review body; with a Jira key the approval body is empty).
 3. Code matches intent: Sonnet reads the full diff and the description. With a Jira key, it also reads the Jira `summary`. It must quote lines.
-4. Tests are optional. A missing test on a big PR is a warning on the row.
-5. Blast radius known and small.
+4. Demo media: when `visual_change_hint` is true (style files, images, or markup lines changed) and `has_demo_media` is false, read the diff to confirm the change is visible to users. If yes, the PR needs a before/after screenshot or video in the description. This does not fail the PR. It adds a request to the approval body (see `flow.md`, Posting). Pure logic, copy-free refactors, and test-only changes do not need media.
+5. Tests are optional. A missing test on a big PR is a warning on the row.
+6. Blast radius known and small.
 A Jira key is in the PR but Jira is not reachable: check 3 cannot use the ticket. The PR goes to section B. The reason is "Jira not reachable". Never say "code does not match".
 `jira` entries have `status`. Use `scripts/triage.sh --jira KEY` for one more lookup.

@@ -235,6 +235,28 @@ def jira_lookup(key, host):
             "ticket_status": (f.get("status") or {}).get("name")}
 
 
+DEMO_RE = re.compile(
+    r"!\[[^\]]*\]\([^)]+\)|<img\b|<video\b|user-attachments/|\.(png|jpe?g|gif|webp|mp4|mov|webm)\b"
+    r"|loom\.com/share|drive\.google\.com|figma\.com|chromatic\.com|storybook", re.I)
+STYLE_FILE_RE = re.compile(r"\.(s?css|sass|less|styl|svg|png|jpe?g|gif|webp)$", re.I)
+MARKUP_FILE_RE = re.compile(r"\.(tsx|jsx|html|vue)$", re.I)
+MARKUP_LINE_RE = re.compile(r"className|style=|\bstyles?\.|<[A-Za-z]")
+
+
+def visual_change_hint(files, diff):
+    """True when a non-test file looks like a UI change. A hint only: the reviewer decides."""
+    parsed = parse_diff(diff) if diff else {}
+    for f in files:
+        p = f["path"]
+        if TEST_RE.search(p) or STORY_RE.search(p) or LOCK_RE.search(p) or GENERATED_RE.search(p):
+            continue
+        if STYLE_FILE_RE.search(p):
+            return True
+        if MARKUP_FILE_RE.search(p) and any(MARKUP_LINE_RE.search(l) for l in parsed.get(p, {}).get("lines", [])):
+            return True
+    return False
+
+
 def classify(pr, repo, cfg, diff, trusted, is_lib):
     th = cfg["thresholds"]
     files = pr.get("files") or []
@@ -420,7 +442,8 @@ def main():
             c = classify(pr, repo, cfg, diff, author in trusted_logins, repo in libs)
             body_text = pr.get("body") or ""
             no_other_urls = re.sub(r"https?://(?![a-z0-9.-]+\.atlassian\.net/browse/)\S+", " ", body_text)
-            keys = re.findall(r"(?<![\w/#-])[A-Z][A-Z0-9]+-\d+\b", no_other_urls)
+            link_keys = re.findall(r"atlassian\.net/browse/([A-Z][A-Z0-9]+-\d+)", body_text)
+            keys = link_keys + re.findall(r"(?<![\w/#-])[A-Z][A-Z0-9]+-\d+\b", no_other_urls)
             jira = []
             not_jira = {"UTF", "ISO", "RFC", "SHA", "MD", "HTTP", "ES", "CVE", "WCAG", "FE", "TLS", "SSL"}
             for k in dict.fromkeys(keys):
@@ -428,6 +451,8 @@ def main():
                     continue
                 m = re.search(rf"https://([a-z0-9.-]+\.atlassian\.net)/browse/{k}", body_text)
                 jira.append(jira_lookup(k, m.group(1)) if m else jira_fetch(k, cfg))
+            visual_hint = visual_change_hint(pr.get("files") or [], diff)
+            has_demo = bool(DEMO_RE.search(body_text))
             try:
                 cmp = json.loads(gh(["api", f"repos/{repo}/compare/{base}...{head}"]))
                 behind = cmp.get("behind_by", 0)
@@ -454,7 +479,7 @@ def main():
                 "my_prior_approval_sha": mine[1] if mine and mine[0] == "APPROVED" else None,
                 "i_am_code_owner": i_am_owner, "owner_teams": sorted(owner_teams),
                 "other_reviewers": sorted(approvers),
-                "jira": jira, "description_chars": len(re.sub(r"[\s#\-\*\[\]x]", "", body)),
+                "jira": jira, "visual_change_hint": visual_hint, "has_demo_media": has_demo, "description_chars": len(re.sub(r"[\s#\-\*\[\]x]", "", body)),
                 "body_excerpt": body[:1500], "files": [(f["path"], f["additions"], f["deletions"]) for f in files],
                 "behind_by": behind, "branch_behind": bool(behind),
                 "cache_key": key, "cache_entry": entry, **c,
