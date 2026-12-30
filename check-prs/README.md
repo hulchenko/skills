@@ -41,6 +41,10 @@ A script decides the skips and the types. A model only writes review comments.
 Hard signals: authentication, payment, routing, and deploy paths; security words in the diff; a change in a shared library; text that gives orders to an AI.
 Tests, stories, lockfiles, and generated files do not count toward the limits. You set all limits in `config.md`.
 
+## Checklist
+
+`checklist.md` holds the checks that need judgment. Edit its Review section to add your own review points.
+
 ## Skip rules
 
 The skill skips drafts, bot PRs, your own PRs, PRs with changes requested, and PRs that a code owner already approved. It shows PRs with red or pending CI, conflicts, or stale branches. It never approves them.
